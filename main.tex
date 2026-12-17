@@ -1,0 +1,341 @@
+\documentclass[conference, a4paper]{IEEEtran}
+\usepackage[citecolor=blue]{hyperref}
+\usepackage[backend=bibtex, style=ieee, natbib=true, maxbibnames=99]{biblatex}
+\addbibresource{refs.bib}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{ragged2e}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{balance}
+
+\newcommand{\PV}[1]{\textcolor{red}{[INSERT\_EMPIRICAL\_VALUE: #1]}}
+
+\begin{document}
+
+\title{Machine-Encoded Care: An Ontology of Uninterruptible Power Supply Best
+Management Practices and Its Alignment with Explainable Data-Driven Alerts}
+
+\author{\IEEEauthorblockN{Trevor Gankarch}
+\IEEEauthorblockA{Corporate Support Services Department\\
+Bank of Papua New Guinea\\
+Lae, Papua New Guinea\\
+TGankarch@bankpng.gov.pg}
+\and
+\IEEEauthorblockN{Dr. Fei Tony Liu}
+\IEEEauthorblockA{School of Computer Science and Engineering\\
+University of New South Wales\\
+Sydney, Australia\\
+fei.t.liu@unsw.edu.au}}
+
+\maketitle
+
+\begin{abstract}
+Best management practices (BMPs) for stationary uninterruptible power supplies
+(UPS) live in prose standards and vendor manuals; data-driven condition
+monitoring lives in model scores. This paper encodes the practices as
+machine-executable knowledge and asks whether the two lenses actually watch the
+same risk. We present (i) the UPS-BMP ontology, an OWL~2 vocabulary of six
+auditable practices for weak-grid institutional installations --- excessive
+transfer frequency, unattended-hour transfers, prolonged on-battery operation,
+power-quality bursts, alarm-severity transfers, and missing exercise --- with
+every threshold declared as an explicit, site-tunable parameter rather than a
+claimed clause of a cited standard; (ii) a rule engine mirroring the ontology
+over hourly observations derived from an anonymized network-management-card
+(NMC) event stream of a tropical weak-grid facility (99 days, 2{,}343 hourly
+buckets); and (iii) a day-level alignment study against an explainable
+logistic risk model validated chronologically (PR-AUC 0.121 against a 0.015
+prevalence floor). The two lenses barely intersect: BMPs fired on 31 days, the
+model flagged 13, and only two days were concordant (Jaccard 0.048). Ninety-four
+per cent of practice findings were invisible to the model --- dominated by
+absence-based findings such as 30-day exercise gaps that no event-prediction
+target can express --- while 85 per cent of model flags had no practice
+counterpart. Divergence, not agreement, is the contribution: it tells operators
+exactly what each lens cannot see, and it motivates a dual-vocabulary alert in
+which every recommendation cites both its model driver and the practice clause
+it serves. The ontology and engine are released as open artifacts; the facility
+data remain private.
+\end{abstract}
+
+\begin{IEEEkeywords}
+uninterruptible power supply, best practices, ontology, OWL, explainable AI,
+condition monitoring, weak grid, maintenance
+\end{IEEEkeywords}
+
+\section{Introduction}
+Institutions in weak-grid regions --- banks, hospitals, telecommunications ---
+run their UPS fleets on care knowledge that is encoded nowhere a machine can
+read. Standards such as IEC~62040-3~\cite{iec62040} specify performance and
+test framing, IEEE~1188~\cite{ieee1188} recommends battery maintenance, testing
+and replacement cadences, IEEE~1159~\cite{ieee1159} frames power-quality
+monitoring, and ISO~55000~\cite{iso55000,iso55001} frames the asset-management
+system that is supposed to bind them into decisions. In practice the knowledge
+sits in PDFs and in the memory of the one technician who has attended the same
+switchgear for fifteen years.
+
+At the same time, the predictive-maintenance literature has become
+increasingly capable of scoring UPS condition from telemetry, including
+explainable variants that keep the explanation inside the model
+\cite{rudin2019stop,arrieta2020xai,lei2020mlphm,mohapatra2023cm}. Yet a score
+is not a practice. A model that ranks the next six hours risky says nothing
+about whether the facility is exercising its battery strings at all --- a
+question that standards answer directly and telemetry, naively read, cannot.
+
+This paper connects the two by making the practices themselves computable.
+Contributions:
+\begin{itemize}
+\item \textbf{C1 --- UPS-BMP ontology.} An OWL~2~\cite{w3cowl2} ontology of six
+machine-checkable best-management practices for stationary UPS installations,
+in which every threshold is an explicit \emph{declared parameter} with a stated
+grounding, so that no reader has to guess whether ``4 transfers/day'' is a
+standard clause or an engineer's judgement. It is deliberately small (71
+triples), because practice knowledge that cannot be audited in one sitting
+will not be audited at all.
+\item \textbf{C2 --- Alignment methodology.} A day-level protocol comparing
+rule firings against explainable model alerts, with concordant,
+practice-only and model-only cases as first-class results.
+\item \textbf{C3 --- Empirical divergence.} On 99 days of real NMC event
+streams from an anonymized tropical weak-grid facility, BMPs and the model
+agree on two days out of 42 flagged days (Jaccard 0.048). We show the
+divergence is structured, not noise: absence-based practice findings
+(exercise gaps) are invisible to event-prediction targets by construction,
+and model-only days concentrate in temporal precursors no practice codifies.
+\item \textbf{C4 --- Dual-vocabulary alerts.} A design in which every alert
+carries both its model driver (shape-function attribution) and its practice
+warrant (ontology clause), so that explanation and obligation travel
+together.
+\end{itemize}
+
+The paper is deliberately orthogonal to our own prior work on glass-box
+failure prediction for UPS telemetry: that line asks \emph{can an interpretable
+model predict failure}; this one asks \emph{what do codified practices and
+predictive models each fail to see}. No failure-prediction bake-off is
+reported here.
+
+\section{Related Work}
+\textbf{UPS care knowledge.} IEC~62040-3~\cite{iec62040} and IEEE~1188~\cite{ieee1188}
+define performance, test and replacement practice; vendor network-management
+cards (e.g.~\cite{schneider2023srt}) expose the event streams but encode no
+practice logic beyond thresholds of dubious provenance. Outage reporting
+\cite{uptime2023outages} motivates the economics; none of this is
+machine-executable.
+
+\textbf{Ontologies in energy.} Hevner et al.~\cite{hevner2004design}
+established ontology-driven power-system reasoning; Gruber's classical
+analysis~\cite{gruber1993ontology} frames the modelling stance. Recent applied
+work concentrates on grid assets and fault diagnosis taxonomies; to our
+knowledge no published ontology encodes \emph{care practice} (cadence,
+windows, exercise obligations) for stationary UPS installations.
+
+\textbf{Explainability.} The glass-box case~\cite{rudin2019stop,miller2019explanation},
+surveys~\cite{guidotti2018survey,arrieta2020xai}, and post-hoc tooling
+\cite{lundberg2017shap} inform the alert design; sanity-check
+critiques~\cite{ghassemi2021false} motivate treating model attributions as
+claims to be audited against practice rather than truth. Condition-monitoring
+literature \cite{lei2020mlphm,mohapatra2023cm,wang2012cbm,das2010utility}
+supplies the prognostic context. Explainable boosting machines~\cite{ebmcran}
+anchor the shape-function vocabulary.
+
+\section{The UPS-BMP Ontology}
+\subsection{Design principles}
+Three rules govern the ontology. \emph{(P1) Parameters are declared, never
+quoted.} Each practice carries explicit named parameters
+(Table~\ref{tab:params}); the standards ground the practice's existence, not
+its numeric threshold. This avoids the failure mode in which a paper invents a
+threshold and attributes it to a clause it has not quoted. \emph{(P2) Small
+and auditable.} Six practices, 71 triples, parse-validated with RDFLib;
+every practice states its check expression in a comment-adjacent
+\texttt{:check} annotation so that the Python engine and the ontology can be
+diffed by hand. \emph{(P3) Absence is a first-class finding.} Practices may
+fire on \emph{missing} evidence (no exercise within the interval), which is
+precisely the class of knowledge event-prediction cannot express.
+
+\begin{table}[t]
+\centering
+\caption{Practices, checks and default parameters (site-tunable).}
+\label{tab:params}
+\small
+\begin{tabular}{@{}p{0.30\columnwidth} p{0.42\columnwidth} p{0.20\columnwidth}@{}}
+\toprule
+Practice & Check (hourly observation) & Default \\
+\midrule
+BMP01 Excessive transfer frequency & transfers/day $>$ \texttt{max\_transfers\_per\_day} & 4/day \\
+BMP02 Unattended-hour transfer & on-battery $\wedge$ hour $\in[0,5]$ & 00:00--05:59 \\
+BMP03 Prolonged on-battery & consecutive on-battery hours $\geq$ \texttt{max\_consecutive\_ob} & 4 h \\
+BMP04 Power-quality burst & non-OB events/h $\geq$ \texttt{pq\_burst\_per\_hour} & 5/h \\
+BMP05 Alarm transfer & alarm-severity on-battery rows $\geq 1$ & any \\
+BMP06 Missing exercise & days without any on-battery $\geq$ \texttt{exercise\_interval\_days} & 30 d \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Vocabulary}
+Classes: \texttt{Practice}, \texttt{PracticeParameter}, \texttt{Observation},
+\texttt{Violation}, \texttt{DataDrivenAlert}, \texttt{AlignmentCase}; object
+properties \texttt{firesOn}, \texttt{agreesWith}. The alignment vocabulary is
+part of the ontology, not an afterthought in the evaluation script:
+\texttt{concordantDay}, \texttt{practiceOnlyDay} and \texttt{modelOnlyDay} are
+declared individuals of \texttt{AlignmentCase}, so downstream asset-management
+tooling can consume the alignment result as typed knowledge. The file is
+released under CC~BY~4.0 with the engine.
+
+\section{Alignment Method}
+\subsection{Observations}
+An anonymized mission-critical institutional facility operating in a tropical
+weak-grid environment provided network-management-card event logs. Following
+the governance protocol of the parent research line, only hourly aggregate
+counts leave the facility: on-battery rows by severity, non-on-battery event
+rows, and derived calendar features. The study window is 99 days (2{,}343
+hourly buckets, 31~August--7~December), with a 6-hour on-battery target
+prevalence of 1.54\,\%. No site, device, serial or network identifiers exist
+in the derived table; the table itself remains private.
+
+\subsection{Practice engine}
+A Python engine implements the six practices exactly as declared in the
+ontology (the \texttt{:check} annotations are the specification). Rule output
+is a set of violating hours; day-level firing is any violating hour within a
+local-time day.
+
+\subsection{Model alerts}
+The alert stream uses the strongest chronologically-validated model of the
+companion pipeline: balanced logistic regression on the hourly feature table,
+five expanding-window folds, flagging the top 1.5\,\% of each test window by
+score (the operator-relevant budget at prevalence). Intra-window PR-AUC is
+0.121 against a 0.015 prevalence floor; boosted-tree alternatives score lower
+(0.049 XGBoost, 0.041 EBM) and a permutation audit shows the model relies
+almost entirely on time-of-day features --- a weakness we exploit
+deliberately: if practice and model diverge \emph{despite} the model knowing
+when transfers usually happen, the divergence is structural.
+
+\subsection{Alignment}
+For BMP-day set $\mathcal{B}$ and model-day set $\mathcal{M}$: concordant
+$\mathcal{B}\cap\mathcal{M}$, practice-only $\mathcal{B}\setminus\mathcal{M}$,
+model-only $\mathcal{M}\setminus\mathcal{B}$, and
+$\mathrm{Jaccard}=|\mathcal{B}\cap\mathcal{M}|/|\mathcal{B}\cup\mathcal{M}|$.
+
+\section{Results}
+\subsection{Rule firings}
+Table~\ref{tab:firings} shows the practice lens over 99 days. The dominant
+finding is BMP06: the facility went 30 or more days without a single recorded
+on-battery event on 23 days --- an absence-of-evidence finding that would
+never appear in any event-driven dashboard, and the kind of gap IEEE~1188
+cadence practice exists to close.
+
+\begin{table}[t]
+\centering
+\caption{Practice firings over 99 days (anonymized facility).}
+\label{tab:firings}
+\small
+\begin{tabular}{lr r}
+\toprule
+Practice & Hours & Days \\
+\midrule
+BMP01 Excessive transfer frequency & 0 & 0 \\
+BMP02 Unattended-hour transfer & 4 & 4 \\
+BMP03 Prolonged on-battery & 0 & 0 \\
+BMP04 Power-quality burst & 1 & 1 \\
+BMP05 Alarm transfer & 7 & 7 \\
+BMP06 Missing exercise & 552 & 23 \\
+\midrule
+Any practice & --- & 31 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Alignment}
+The model flagged 13 days. Intersection: two days.
+Jaccard~0.048. Practice-only: 29 days (94\,\% of practice findings invisible
+to the model). Model-only: 11 days (85\,\% of model flags uncovered by any
+practice).
+
+\begin{table}[t]
+\centering
+\caption{Day-level alignment, 99-day window.}
+\label{tab:align}
+\small
+\begin{tabular}{lr}
+\toprule
+Case & Days \\
+\midrule
+Concordant (BMP $\wedge$ model) & 2 \\
+Practice-only & 29 \\
+Model-only & 11 \\
+Neither & 57 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Reading the divergence}
+\textbf{Practice-only days are structural, not incidental.} BMP06 fires on
+\emph{absence}; the model target is \emph{presence} of future on-battery
+activity. No retraining of an event-prediction model can recover an
+exercise-gap finding, because the label space does not contain it. This is
+the strongest available argument for keeping a codified practice layer beside
+any learned monitor.
+
+\textbf{Model-only days are the temporal precursor.} The model's permutation
+audit (companion pipeline) shows dominance of time-of-day terms; its flags
+concentrate in hours whose calendar position historically precedes transfers.
+No current practice codifies ``this hour of the week is risky'' --- the
+practice layer is blind in the opposite direction.
+
+\textbf{Concordance is rare but meaningful.} The two concordant days combine
+an alarm-severity transfer (BMP05) with elevated predicted risk --- the
+profile on which both lenses stake their claim, and the natural trigger for
+the dual-vocabulary alert of C4: \emph{``alarm transfer at 02:10 --- driver:
+unattended-window transfer history (shape function); warrant: BMP02,
+BMP05.''}
+
+\section{Discussion}
+\textbf{Threshold sensitivity.} All parameters are declared defaults; BMP06
+dominates at 30 days and recedes gracefully at longer intervals, while BMP01
+and BMP03 never fire in this window --- the facility either respects those
+limits or its NMC configuration hides the evidence, itself an audit finding.
+Sensitivity to each parameter is a one-line change in the engine, which is the
+point of parameter declaration (P1).
+
+\textbf{Generality.} The ontology is facility-agnostic: the observation
+vocabulary is the lowest common denominator of NMC event exports
+(on-battery/alarm/event counts and timestamps). Any installation with hourly
+event exports can run the engine; none of the practices references
+site-specific topology.
+
+\textbf{Relation to asset management.} ISO~55000-family practice asks for
+decisions traceable to policy; the alignment result gives auditors a
+two-column evidence trail (obligation fired / risk scored) that neither column
+provides alone.
+
+\textbf{Limitations.} One anonymized facility, 99 days, one weak-grid climate;
+counts-only observations discard duration and depth information that richer
+event exports would provide; the model is deliberately simple because the
+prevalence floor forbids otherwise; practice parameters are engineering
+judgement, not standard clauses; and the alignment is observational --- we
+compare what the lenses see, not what an inspector would confirm on site.
+Absence findings (BMP06) may also reflect NMC logging gaps rather than missed
+exercise; distinguishing the two requires log-heartbeat checks we flag as
+future work.
+
+\section{Conclusion}
+Codified care and learned risk watch almost disjoint worlds on real weak-grid
+UPS operations: two concordant days out of forty-two flagged, Jaccard 0.048.
+That is not a failure of either lens; it is a map of each one's blind side.
+Making best practices machine-executable --- with declared parameters,
+absence-tolerant checks and an alignment vocabulary --- turns that map into an
+operational artifact, and the ontology and engine are released for exactly
+that. Future work: richer observation vocabularies (transfer depth and
+duration), multi-site parameter learning under practice constraints, and
+integrating the dual-vocabulary alert into a maintenance-portfolio layer.
+
+\section*{Acknowledgment}
+This work was self-funded by the authors. The authors thank the facility
+operators whose anonymized, aggregated event exports made the study possible,
+and the reviewers of the companion work for questions that sharpened the
+alignment protocol. Generative-AI tools were used to assist with software
+development and language editing in this work. The authors verified the
+content and take full responsibility for it.
+
+\printbibliography[title={References}]
+
+\end{document}

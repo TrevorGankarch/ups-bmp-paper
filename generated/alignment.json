@@ -1,0 +1,34 @@
+{
+ "params": {
+  "max_transfers_per_day": 4,
+  "unattended_start": 0,
+  "unattended_end": 5,
+  "max_consecutive_ob": 4,
+  "pq_burst_per_hour": 5,
+  "exercise_interval_days": 30
+ },
+ "rule_hours": {
+  "BMP01_ExcessiveTransferFrequency": 0,
+  "BMP02_UnattendedHourTransfer": 4,
+  "BMP03_ProlongedOnBattery": 0,
+  "BMP04_PowerQualityBurst": 1,
+  "BMP05_AlarmTransfer": 7,
+  "BMP06_MissingExercise": 552
+ },
+ "rule_days": {
+  "BMP01_ExcessiveTransferFrequency": 0,
+  "BMP02_UnattendedHourTransfer": 4,
+  "BMP03_ProlongedOnBattery": 0,
+  "BMP04_PowerQualityBurst": 1,
+  "BMP05_AlarmTransfer": 7,
+  "BMP06_MissingExercise": 23
+ },
+ "ml_flagged_hours": 30,
+ "days_total": 99,
+ "bmp_days": 31,
+ "ml_days": 13,
+ "concordant": 2,
+ "practice_only": 29,
+ "model_only": 11,
+ "jaccard": 0.048
+}
